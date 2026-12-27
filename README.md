@@ -2,7 +2,7 @@
 
 [![Abrir no Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/mgalvao-eng/curvas-ruido-didatico/blob/main/curvas_ruido.ipynb)
 
-Material de uma proposta de aula para CIT0510, Ciências do Ambiente e Transportes (Engenharia de Transportes, FCT/UFG), prevista para 2027/1 e ainda não aplicada.
+Material de uma proposta de aula para CIT0510, Ciências do Ambiente e Transportes (Engenharia de Transportes, FCT/UFG), prevista para 2027/1.
 
 **Não é um PEZR.** Os níveis sonoros, o decaimento, os perfis de voo e os movimentos são fictícios. Não use os resultados para decisões sobre qualquer aeródromo.
 
