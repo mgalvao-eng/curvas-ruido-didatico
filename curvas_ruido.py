@@ -81,39 +81,40 @@ if __name__ == "__main__":
         return x, y
 
     plt.rcParams.update({"font.size": 14})
-    fig_p, ax_p = plt.subplots(figsize=(12, 6.8))
-    pista_p = 1000                            # pista do exemplo manual
-    a65 = area_simplificada(pista_p, 700, 500)
-    a75 = area_simplificada(pista_p, 550, 160)
-    ax_p.fill(*contorno_pbzr(pista_p, 700, 500), color="#DBEAFE", label="Curva de 65 dB")
-    ax_p.fill(*contorno_pbzr(pista_p, 550, 160), color="#60A5FA", label="Curva de 75 dB")
-    ax_p.plot([0, pista_p], [0, 0], color="black", lw=4, label="Pista")
+    for pista_p, altura, arquivo in ((1000, 6.8, "pbzr_classe4.png"),
+                                     (PISTA, 5.6, "pbzr_classe4_2286m.png")):
+        fig_p, ax_p = plt.subplots(figsize=(12, altura))
+        a65 = area_simplificada(pista_p, 700, 500)
+        a75 = area_simplificada(pista_p, 550, 160)
+        ax_p.fill(*contorno_pbzr(pista_p, 700, 500), color="#DBEAFE", label="Curva de 65 dB")
+        ax_p.fill(*contorno_pbzr(pista_p, 550, 160), color="#60A5FA", label="Curva de 75 dB")
+        ax_p.plot([0, pista_p], [0, 0], color="black", lw=4, label="Pista")
 
-    def cota(p, q, texto, pos):               # seta dupla com o nome da medida
-        ax_p.annotate("", xy=q, xytext=p,
-                      arrowprops=dict(arrowstyle="<->", color="black", shrinkA=0, shrinkB=0))
-        ax_p.text(*pos, texto, ha="center", va="center", fontsize=12)
+        def cota(p, q, texto, pos):               # seta dupla com o nome da medida
+            ax_p.annotate("", xy=q, xytext=p,
+                          arrowprops=dict(arrowstyle="<->", color="black", shrinkA=0, shrinkB=0))
+            ax_p.text(*pos, texto, ha="center", va="center", fontsize=12)
 
-    # à direita, as medidas de 65 dB; à esquerda, as de 75 dB
-    cota((pista_p + 700, 0), (pista_p + 700, 500), "R = 500 m", (pista_p + 930, 300))
-    cota((pista_p, -300), (pista_p + 700, -300), "L = 700 m", (pista_p + 350, -360))
-    cota((-550, 0), (-550, 160), "R = 160 m", (-345, 90))
-    cota((-550, -90), (0, -90), "L = 550 m", (-275, -225))
-    ax_p.plot([pista_p + 700, -550], [0, 0], "ko", ms=5, label="Centro do semicírculo")
-    for x in (0, pista_p):
-        ax_p.plot([x, x], [-330 if x else -110, 50], color="black", lw=0.8, ls=":")
-        ax_p.text(x, 85, "cabeceira", ha="center", fontsize=12)
-    ax_p.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=4,
-                frameon=False, fontsize=12)
-    ax_p.set_xlim(-1400, 2400)                # escala ampliada
-    ax_p.set_ylim(-700, 700)
-    ax_p.set_aspect("equal")
-    ax_p.set_title(f"PBZR Classe 4 (geometria normativa), pista de {pista_p} m\n"
-                   f"65 dB: {br(a65)} km²  |  75 dB: {br(a75)} km²")
-    ax_p.set_xlabel("distância ao longo do eixo da pista (m)")
-    ax_p.set_ylabel("m")
-    fig_p.tight_layout()
-    fig_p.savefig("pbzr_classe4.png", dpi=150)
+        # à direita, as medidas de 65 dB; à esquerda, as de 75 dB
+        cota((pista_p + 700, 0), (pista_p + 700, 500), "R = 500 m", (pista_p + 930, 300))
+        cota((pista_p, -300), (pista_p + 700, -300), "L = 700 m", (pista_p + 350, -360))
+        cota((-550, 0), (-550, 160), "R = 160 m", (-345, 90))
+        cota((-550, -90), (0, -90), "L = 550 m", (-275, -225))
+        ax_p.plot([pista_p + 700, -550], [0, 0], "ko", ms=5, label="Centro do semicírculo")
+        for x in (0, pista_p):
+            ax_p.plot([x, x], [-330 if x else -110, 175], color="black", lw=0.8, ls=":")
+            ax_p.text(x, 205, "cabeceira", ha="center", fontsize=12)
+        ax_p.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=4,
+                    frameon=False, fontsize=12)
+        ax_p.set_xlim(-1400, pista_p + 1400)                # escala ampliada
+        ax_p.set_ylim(-700, 700)
+        ax_p.set_aspect("equal")
+        ax_p.set_title(f"PBZR Classe 4 (geometria normativa), pista de {pista_p:.0f} m\n"
+                       f"65 dB: {br(a65)} km²  |  75 dB: {br(a75)} km²")
+        ax_p.set_xlabel("distância ao longo do eixo da pista (m)")
+        ax_p.set_ylabel("m")
+        fig_p.tight_layout()
+        fig_p.savefig(arquivo, dpi=150)
 
     print()
     print("SIMULAÇÃO COM VALORES FICTÍCIOS: 4 CENÁRIOS")
