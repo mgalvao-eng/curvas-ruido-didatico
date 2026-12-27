@@ -63,10 +63,61 @@ def area_simplificada(pista, L, R):
 
 # ---------- 5. Executar, medir e desenhar ----------
 if __name__ == "__main__":
-    print(f"Exemplo geométrico: {area_simplificada(1000, 500, 200):.2f} km²")
-    # RBAC 161, Tabela C-1, Classe 4 (4.001 a 7.000 movimentos anuais)
-    print(f"PBZR Classe 4, 65 dB: {area_simplificada(1000, 700, 500):.2f} km²")
-    print(f"PBZR Classe 4, 75 dB: {area_simplificada(1000, 550, 160):.2f} km²")
+    def br(x):                                # número com vírgula decimal
+        return f"{x:.2f}".replace(".", ",")
+
+    print("CÁLCULO GEOMÉTRICO DO PBZR")
+    for pista in (1000, PISTA):               # exemplo manual e pista da simulação
+        print(f"  Pista de {pista:.0f} m")
+        print(f"    Exemplo geométrico:    {br(area_simplificada(pista, 500, 200))} km²")
+        # RBAC 161, Tabela C-1, Classe 4 (4.001 a 7.000 movimentos anuais)
+        print(f"    PBZR Classe 4, 65 dB:  {br(area_simplificada(pista, 700, 500))} km²")
+        print(f"    PBZR Classe 4, 75 dB:  {br(area_simplificada(pista, 550, 160))} km²")
+    # Geometria normativa do PBZR (Classe 4)
+    def contorno_pbzr(pista, L, R):
+        t = np.linspace(-np.pi / 2, np.pi / 2, 100)
+        x = np.concatenate([pista + L + R * np.cos(t), -L - R * np.cos(t)])
+        y = np.concatenate([R * np.sin(t), -R * np.sin(t)])
+        return x, y
+
+    plt.rcParams.update({"font.size": 14})
+    fig_p, ax_p = plt.subplots(figsize=(12, 6.8))
+    pista_p = 1000                            # pista do exemplo manual
+    a65 = area_simplificada(pista_p, 700, 500)
+    a75 = area_simplificada(pista_p, 550, 160)
+    ax_p.fill(*contorno_pbzr(pista_p, 700, 500), color="#DBEAFE", label="Curva de 65 dB")
+    ax_p.fill(*contorno_pbzr(pista_p, 550, 160), color="#60A5FA", label="Curva de 75 dB")
+    ax_p.plot([0, pista_p], [0, 0], color="black", lw=4, label="Pista")
+
+    def cota(p, q, texto, pos):               # seta dupla com o nome da medida
+        ax_p.annotate("", xy=q, xytext=p,
+                      arrowprops=dict(arrowstyle="<->", color="black", shrinkA=0, shrinkB=0))
+        ax_p.text(*pos, texto, ha="center", va="center", fontsize=12)
+
+    # à direita, as medidas de 65 dB; à esquerda, as de 75 dB
+    cota((pista_p + 700, 0), (pista_p + 700, 500), "R = 500 m", (pista_p + 930, 300))
+    cota((pista_p, -300), (pista_p + 700, -300), "L = 700 m", (pista_p + 350, -360))
+    cota((-550, 0), (-550, 160), "R = 160 m", (-345, 90))
+    cota((-550, -90), (0, -90), "L = 550 m", (-275, -225))
+    ax_p.plot([pista_p + 700, -550], [0, 0], "ko", ms=5, label="Centro do semicírculo")
+    for x in (0, pista_p):
+        ax_p.plot([x, x], [-330 if x else -110, 50], color="black", lw=0.8, ls=":")
+        ax_p.text(x, 85, "cabeceira", ha="center", fontsize=12)
+    ax_p.legend(loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=4,
+                frameon=False, fontsize=12)
+    ax_p.set_xlim(-1400, 2400)                # escala ampliada
+    ax_p.set_ylim(-700, 700)
+    ax_p.set_aspect("equal")
+    ax_p.set_title(f"PBZR Classe 4 (geometria normativa), pista de {pista_p} m\n"
+                   f"65 dB: {br(a65)} km²  |  75 dB: {br(a75)} km²")
+    ax_p.set_xlabel("distância ao longo do eixo da pista (m)")
+    ax_p.set_ylabel("m")
+    fig_p.tight_layout()
+    fig_p.savefig("pbzr_classe4.png", dpi=150)
+
+    print()
+    print("SIMULAÇÃO COM VALORES FICTÍCIOS: 4 CENÁRIOS")
+    print(f"  Pista genérica da simulação: {PISTA:.0f} m")
     passo = 30.0                              # resolução da malha, em m
     X, Y = np.meshgrid(np.arange(-15000, 18000, passo), np.arange(-2000, 2000, passo))
     energia = energia_de_um_voo(X, Y)
@@ -78,17 +129,23 @@ if __name__ == "__main__":
                                1 - FRACAO_NOVA + FRACAO_NOVA * 10 ** (-REDUCAO_NOVA / 10)),
     }
     plt.rcParams.update({"font.size": 14})
-    fig, eixos = plt.subplots(4, 1, figsize=(12, 11), sharex=True)
-    for ax, (nome, (vd, vn, fator)) in zip(eixos, cenarios.items()):
+    fig, eixos = plt.subplots(4, 1, figsize=(12, 12), sharex=True)
+    for i, (ax, (nome, (vd, vn, fator))) in enumerate(zip(eixos, cenarios.items()), 1):
         Z = dnl(energia * fator, vd, vn)   # fator: energia média da frota
         areas = [area_km2(Z, n, passo) for n in NIVEIS]
-        print(f"{nome:18s}", "  ".join(f"{n} dB: {a:5.2f} km²" for n, a in zip(NIVEIS, areas)))
+        frota = "frota original" if fator == 1.0 else (
+            f"{FRACAO_NOVA:.0%} dos voos com aeronave {REDUCAO_NOVA:g} dB mais silenciosa")
+        print(f"\nCenário {i} de {len(cenarios)}: {nome}")
+        print(f"  Voos: {vd} de dia e {vn} de noite; {frota}")
+        print("  Áreas:", " | ".join(f"{n} dB: {br(a)} km²" for n, a in zip(NIVEIS, areas)))
         borda = np.concatenate([Z[0], Z[-1], Z[:, 0], Z[:, -1]])
         if borda.max() >= NIVEIS[0]:
             print("  Atenção: a curva saiu do mapa; aumente a malha.")
         ax.contourf(X, Y, Z, levels=[NIVEIS[0], NIVEIS[1], 200], colors=["#DBEAFE", "#60A5FA"])
         ax.plot([0, PISTA], [0, 0], color="black", lw=3)
-        ax.set_title(f"{nome}  |  65 dB: {areas[0]:.2f} km²  |  75 dB: {areas[1]:.2f} km²".replace(".", ","))
+        nota = "" if fator == 1.0 else f", {FRACAO_NOVA:.0%} com aeronave {REDUCAO_NOVA:g} dB mais silenciosa"
+        ax.set_title(f"Cenário {i}: {nome} ({vd} dia, {vn} noite{nota})\n"
+                     f"65 dB: {br(areas[0])} km²  |  75 dB: {br(areas[1])} km²")
         ax.set_aspect("equal")
         ax.set_ylabel("m")
     eixos[-1].set_xlabel("distância ao longo do eixo da pista (m)")
