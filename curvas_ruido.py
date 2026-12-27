@@ -16,6 +16,8 @@ VOOS_DIA = 100            # movimentos das 7 h às 22 h (fictício)
 VOOS_NOITE = 10           # movimentos das 22 h às 7 h (fictício)
 SEL_REF = 95.0            # dB, nível de um voo a 300 m (fictício)
 QUEDA = 15.0              # decaimento: SEL = SEL_REF - QUEDA*log10(d/300)
+FRACAO_NOVA = 0.5         # parcela da frota renovada (fictício)
+REDUCAO_NOVA = 5.0        # dB a menos no SEL da aeronave nova (fictício)
 NIVEIS = (65, 75)         # curvas DNL desenhadas, em dB
 
 
@@ -69,14 +71,16 @@ if __name__ == "__main__":
     X, Y = np.meshgrid(np.arange(-15000, 18000, passo), np.arange(-2000, 2000, passo))
     energia = energia_de_um_voo(X, Y)
     cenarios = {
-        "Base": (VOOS_DIA, VOOS_NOITE),
-        "Dobro de voos": (2 * VOOS_DIA, 2 * VOOS_NOITE),
-        "Noturnos de dia": (VOOS_DIA + VOOS_NOITE, 0),
+        "Base": (VOOS_DIA, VOOS_NOITE, 1.0),
+        "Dobro de voos": (2 * VOOS_DIA, 2 * VOOS_NOITE, 1.0),
+        "Noturnos de dia": (VOOS_DIA + VOOS_NOITE, 0, 1.0),
+        "Renovação de frota": (VOOS_DIA, VOOS_NOITE,
+                               1 - FRACAO_NOVA + FRACAO_NOVA * 10 ** (-REDUCAO_NOVA / 10)),
     }
     plt.rcParams.update({"font.size": 14})
-    fig, eixos = plt.subplots(3, 1, figsize=(12, 8), sharex=True)
-    for ax, (nome, (vd, vn)) in zip(eixos, cenarios.items()):
-        Z = dnl(energia, vd, vn)
+    fig, eixos = plt.subplots(4, 1, figsize=(12, 11), sharex=True)
+    for ax, (nome, (vd, vn, fator)) in zip(eixos, cenarios.items()):
+        Z = dnl(energia * fator, vd, vn)   # fator: energia média da frota
         areas = [area_km2(Z, n, passo) for n in NIVEIS]
         print(f"{nome:18s}", "  ".join(f"{n} dB: {a:5.2f} km²" for n, a in zip(NIVEIS, areas)))
         borda = np.concatenate([Z[0], Z[-1], Z[:, 0], Z[:, -1]])
@@ -84,7 +88,7 @@ if __name__ == "__main__":
             print("  Atenção: a curva saiu do mapa; aumente a malha.")
         ax.contourf(X, Y, Z, levels=[NIVEIS[0], NIVEIS[1], 200], colors=["#DBEAFE", "#60A5FA"])
         ax.plot([0, PISTA], [0, 0], color="black", lw=3)
-        ax.set_title(f"{nome}  |  65 dB: {areas[0]:.2f} km²  |  75 dB: {areas[1]:.2f} km²")
+        ax.set_title(f"{nome}  |  65 dB: {areas[0]:.2f} km²  |  75 dB: {areas[1]:.2f} km²".replace(".", ","))
         ax.set_aspect("equal")
         ax.set_ylabel("m")
     eixos[-1].set_xlabel("distância ao longo do eixo da pista (m)")
